@@ -1,0 +1,38 @@
+# Models live on the host at /home/hermes/projects/voice-stack/models
+# (~24 GiB: 17 GiB STT + 7.5 GiB TTS, already populated on disk during
+# Phases 2 + 3). We expose them via a hostPath PV instead of copying into
+# a local-path PVC, because:
+#  1) the data is already on disk;
+#  2) local-path-provisioner copies are slow at 24 GiB;
+#  3) the cluster is single-node, so the hostPath pin is moot.
+#
+# A future multi-node deployment would replace this with an initContainer
+# that does `hf download ...` into a local-path PVC.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: voice-stack-models-pv
+  labels:
+    app.kubernetes.io/part-of: voice-stack
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes: [ReadOnlyMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: voice-stack-models-host
+  hostPath:
+    path: /home/hermes/projects/voice-stack/models
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: voice-stack-models
+  namespace: voice-stack
+spec:
+  accessModes: [ReadOnlyMany]
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: voice-stack-models-host
+  volumeName: voice-stack-models-pv

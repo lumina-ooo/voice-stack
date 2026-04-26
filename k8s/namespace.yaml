@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: voice-stack
+  labels:
+    app.kubernetes.io/part-of: voice-stack
+    iris.sourse.eu/owner: voxtral

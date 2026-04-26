@@ -1,0 +1,9 @@
+.git
+logs
+models
+**/__pycache__
+**/*.pyc
+**/*.pyo
+docs
+*.md
+.venv/lib/python3.12/site-packages/**/__pycache__
