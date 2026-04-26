@@ -1,0 +1,13 @@
+# Phase 4 — voxtral STT/TTS K3s deployment, side-by-side with iris-*.
+# Namespace voice-stack already exists (created in Phase 4-k3s precursor);
+# we DO NOT recreate it here so we don't churn iris-tts/iris-whisper.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: voice-stack
+resources:
+- pvc-models.yaml
+- configmap-env.yaml
+- voxtral-stt-deployment.yaml
+- voxtral-stt-service.yaml
+- voxtral-tts-deployment.yaml
+- voxtral-tts-service.yaml

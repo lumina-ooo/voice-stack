@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voxtral-stt
+  namespace: voice-stack
+  labels:
+    app: voxtral-stt
+    iris.sourse.eu/component: stt
+    iris.sourse.eu/engine: vllm-rocm
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: voxtral-stt }
+  template:
+    metadata:
+      labels:
+        app: voxtral-stt
+        iris.sourse.eu/component: stt
+        iris.sourse.eu/engine: vllm-rocm
+    spec:
+      # GPU sharing pattern (see docs/phase-4-k3s-deploy.md):
+      #  - The amd-gpu-device-plugin advertises only 1 amd.com/gpu slot,
+      #    already consumed by ai/ollama. Strix Halo's iGPU is UMA-shared,
+      #    so multiple processes CAN open /dev/kfd in parallel.
+      #  - We bypass the device plugin: NO `resources.limits.amd.com/gpu`,
+      #    just hostPath /dev/kfd + /dev/dri and the right groups.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 44                 # video
+        supplementalGroups: [993]      # render
+        fsGroup: 44
+      containers:
+      - name: voxtral-stt
+        image: docker.io/library/voxtral-server:v0.1.1
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          # KFD on Strix Halo needs CAP_SYS_PTRACE for HSA queue debug ops.
+          # Match the existing iris-whisper privileged baseline.
+          privileged: true
+        env:
+        - { name: VOICE_STACK_ROLE, value: "stt" }
+        - { name: VOXTRAL_PORT,     value: "8000" }
+        - { name: VOXTRAL_HOST,     value: "0.0.0.0" }
+        - { name: VOXTRAL_MAX_LEN,  value: "8192" }
+        envFrom:
+        - configMapRef: { name: voxtral-rocm-env }
+        ports:
+        - { name: http, containerPort: 8000 }
+        volumeMounts:
+        - { name: kfd,    mountPath: /dev/kfd }
+        - { name: dri,    mountPath: /dev/dri }
+        - { name: models, mountPath: /models, readOnly: true }
+        - { name: tmp,    mountPath: /tmp }
+        - { name: cache,  mountPath: /home/hermes/.cache }
+        startupProbe:
+          httpGet: { path: /health, port: http }
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 90       # up to 15 min for first-time HIP JIT
+        readinessProbe:
+          httpGet: { path: /health, port: http }
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        livenessProbe:
+          httpGet: { path: /health, port: http }
+          initialDelaySeconds: 600
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 6
+        resources:
+          requests: { cpu: "2",  memory: "8Gi" }
+          limits:   { cpu: "16", memory: "24Gi" }
+      volumes:
+      - { name: kfd,    hostPath: { path: /dev/kfd, type: CharDevice } }
+      - { name: dri,    hostPath: { path: /dev/dri, type: Directory } }
+      - { name: models, persistentVolumeClaim: { claimName: voice-stack-models } }
+      - { name: tmp,    emptyDir: { sizeLimit: 8Gi } }
+      - { name: cache,  emptyDir: { sizeLimit: 8Gi } }

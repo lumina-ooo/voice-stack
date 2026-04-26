@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: voxtral-rocm-env
+  namespace: voice-stack
+data:
+  HSA_OVERRIDE_GFX_VERSION: "11.5.1"
+  PYTORCH_ROCM_ARCH: "gfx1151"
+  MIOPEN_FIND_MODE: "NORMAL"
+  VLLM_DISABLE_COMPILE_CACHE: "1"
+  VLLM_TARGET_DEVICE: "rocm"
+  VLLM_USE_V1: "1"
+  MIOPEN_USER_DB_PATH: "/tmp/miopen"
+  MIOPEN_CUSTOM_CACHE_DIR: "/tmp/miopen"
+  HIP_VISIBLE_DEVICES: "0"

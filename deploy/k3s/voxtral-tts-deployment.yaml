@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voxtral-tts
+  namespace: voice-stack
+  labels:
+    app: voxtral-tts
+    iris.sourse.eu/component: tts
+    iris.sourse.eu/engine: vllm-omni-rocm
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: voxtral-tts }
+  template:
+    metadata:
+      labels:
+        app: voxtral-tts
+        iris.sourse.eu/component: tts
+        iris.sourse.eu/engine: vllm-omni-rocm
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 44                 # video
+        supplementalGroups: [993]      # render
+        fsGroup: 44
+      containers:
+      - name: voxtral-tts
+        image: docker.io/library/voxtral-server:v0.1.1
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          privileged: true
+        env:
+        - { name: VOICE_STACK_ROLE,    value: "tts" }
+        - { name: VOXTRAL_TTS_PORT,    value: "8000" }
+        - { name: VOXTRAL_TTS_HOST,    value: "0.0.0.0" }
+        envFrom:
+        - configMapRef: { name: voxtral-rocm-env }
+        ports:
+        - { name: http, containerPort: 8000 }
+        volumeMounts:
+        - { name: kfd,    mountPath: /dev/kfd }
+        - { name: dri,    mountPath: /dev/dri }
+        - { name: models, mountPath: /models, readOnly: true }
+        - { name: tmp,    mountPath: /tmp }
+        - { name: cache,  mountPath: /home/hermes/.cache }
+        startupProbe:
+          httpGet: { path: /health, port: http }
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 90
+        readinessProbe:
+          httpGet: { path: /health, port: http }
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        livenessProbe:
+          httpGet: { path: /health, port: http }
+          initialDelaySeconds: 600
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 6
+        resources:
+          requests: { cpu: "2",  memory: "8Gi" }
+          limits:   { cpu: "16", memory: "20Gi" }
+      volumes:
+      - { name: kfd,    hostPath: { path: /dev/kfd, type: CharDevice } }
+      - { name: dri,    hostPath: { path: /dev/dri, type: Directory } }
+      - { name: models, persistentVolumeClaim: { claimName: voice-stack-models } }
+      - { name: tmp,    emptyDir: { sizeLimit: 8Gi } }
+      - { name: cache,  emptyDir: { sizeLimit: 8Gi } }

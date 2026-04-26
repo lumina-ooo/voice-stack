@@ -1,0 +1,29 @@
+# Models PV — hostPath, ReadOnlyMany. See docs/phase-4-k3s-deploy.md.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: voice-stack-models-pv
+  labels:
+    app.kubernetes.io/part-of: voice-stack
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes: [ReadOnlyMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: voice-stack-models-host
+  hostPath:
+    path: /home/hermes/projects/voice-stack/models
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: voice-stack-models
+  namespace: voice-stack
+spec:
+  accessModes: [ReadOnlyMany]
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: voice-stack-models-host
+  volumeName: voice-stack-models-pv
