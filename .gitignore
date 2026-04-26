@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Models / caches (huge, don't commit)
+models/
+.cache/
+hf_cache/
+
+# Build artifacts
+build/
+dist/
+*.so
+*.whl
+
+# Logs
+*.log
+logs/
+
+# Local secrets
+.env
+*.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
