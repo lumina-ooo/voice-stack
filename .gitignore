@@ -11,6 +11,9 @@ models/
 .cache/
 hf_cache/
 
+# Vendored third-party source (vLLM etc.)
+vendor/
+
 # Build artifacts
 build/
 dist/
